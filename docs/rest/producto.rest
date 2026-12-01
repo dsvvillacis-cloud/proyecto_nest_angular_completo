@@ -1,0 +1,17 @@
+### 1. Listar productos paginados (por defecto)
+GET http://localhost:3000/producto/back
+
+### 2. Filtrar productos por nombre o descripción (?q=...)
+GET http://localhost:3000/producto/back?q=L
+
+### 3. Ordenar por precio ascendente (?sort=asc)
+GET http://localhost:3000/producto/back?sort=asc
+
+### 4. Ordenar por precio descendente (?sort=desc)
+GET http://localhost:3000/producto/back?sort=desc
+
+### 5. Probar paginación con límite de 2 por página (?page=1&limit=2)
+GET http://localhost:3000/producto/back?page=1&limit=2
+
+### 6. Combinar filtro + ordenación + paginación
+GET http://localhost:3000/producto/back?q=a&sort=asc&page=1&limit=5

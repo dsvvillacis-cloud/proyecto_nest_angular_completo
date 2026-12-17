@@ -28,6 +28,7 @@
         <ng-template pTemplate="header">
             <tr>
                 <th>ID</th>
+                <th>Imagen</th>
                 <th>Nombre</th>
                 <th>Precio</th>
                 <th>Stock</th>
@@ -38,6 +39,16 @@
         <ng-template pTemplate="body" let-product>
             <tr>
                 <td>{{ product.id }}</td>
+                <td>
+                    <img
+                        *ngIf="product.image && product.image !== 'sin-imagen.png'"
+                        [src]="urlServidor + '/producto/file/' + product.image"
+                        [alt]="product.nombre"
+                        width="50"
+                        style="border-radius: 4px; object-fit: cover;"
+                    />
+                    <span *ngIf="!product.image || product.image === 'sin-imagen.png'" class="text-500 text-sm">Sin imagen</span>
+                </td>
                 <td>{{ product.nombre }}</td>
                 <td>{{ product.precio | currency:'USD' }}</td>
                 <td>{{ product.stock }}</td>
@@ -92,7 +103,7 @@
     </form>
 </p-dialog>
 
-<!-- Modal Subir Imagen (Clase 20) -->
+<!-- Modal Subir Imagen (Clase 20 y 21) -->
 <p-dialog [(visible)]="visible_imagen" [modal]="true" [style]="{ width: '40rem' }" header="Imagen del producto">
     <div class="flex flex-column gap-3">
         <span class="text-600">Producto: <strong>{{ producto_imagen_seleccionado?.nombre }}</strong></span>
@@ -103,5 +114,6 @@
     </div>
     <ng-template pTemplate="footer">
         <button pButton pRipple label="Cerrar" icon="pi pi-times" class="p-button-text" (click)="visible_imagen = false"></button>
+        <button pButton pRipple label="Subir imagen" icon="pi pi-upload" (click)="subirImagen()" [disabled]="!archivoSeleccionado"></button>
     </ng-template>
 </p-dialog>

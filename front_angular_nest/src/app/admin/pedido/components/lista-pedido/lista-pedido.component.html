@@ -1,7 +1,108 @@
 <div class="card">
-    <div class="flex align-items-center gap-3 mb-3">
-        <i class="pi pi-eye text-primary" style="font-size: 2rem"></i>
-        <h2 class="m-0">Lista de Pedidos</h2>
+    <div class="flex justify-content-between align-items-center mb-3">
+        <h5 class="m-0">Lista de Pedidos</h5>
+        <button
+            pButton
+            pRipple
+            label="Nuevo Pedido"
+            icon="pi pi-plus"
+            routerLink="/admin/pedido/nuevo"
+            class="p-button-success p-button-sm"
+        ></button>
     </div>
-    <p class="text-600 m-0">Aquí se mostrará el listado de pedidos.</p>
+
+    <p-table
+        [value]="pedidos"
+        [loading]="loading"
+        [paginator]="true"
+        [rows]="5"
+        [rowsPerPageOptions]="[5, 10, 20]"
+        styleClass="p-datatable-sm p-datatable-gridlines"
+    >
+        <ng-template pTemplate="header">
+            <tr>
+                <th>ID</th>
+                <th>Fecha</th>
+                <th>Cliente</th>
+                <th>DNI / Cédula</th>
+                <th>Estado</th>
+                <th>Total</th>
+                <th>Acciones</th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-pedido>
+            <tr>
+                <td>{{ pedido.id }}</td>
+                <td>{{ pedido.fecha }}</td>
+                <td>{{ pedido.cliente?.nombre_completo }}</td>
+                <td>{{ pedido.cliente?.dni }}</td>
+                <td>
+                    <span class="p-tag" [ngClass]="pedido.estado === 1 ? 'p-tag-success' : 'p-tag-warning'">
+                        {{ pedido.estado === 1 ? 'COMPLETADO' : 'PENDIENTE' }}
+                    </span>
+                </td>
+                <td>{{ calcularTotalPedido(pedido) | currency:'USD' }}</td>
+                <td>
+                    <button
+                        pButton
+                        pRipple
+                        icon="pi pi-eye"
+                        label="Ver detalle"
+                        class="p-button-sm p-button-info p-button-text"
+                        (click)="showDialogPedido(pedido)"
+                    ></button>
+                </td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+            <tr>
+                <td colspan="7" class="text-center text-500">No hay pedidos registrados.</td>
+            </tr>
+        </ng-template>
+    </p-table>
 </div>
+
+<!-- Modal Detalle del Pedido -->
+<p-dialog
+    [(visible)]="visible"
+    [modal]="true"
+    [style]="{ width: '45rem' }"
+    header="Detalle del Pedido"
+>
+    <div *ngIf="detalle_pedido">
+        <div class="grid mb-3 p-3 surface-100 border-round">
+            <div class="col-12 md:col-6">
+                <div><strong>Pedido #:</strong> {{ detalle_pedido.id }}</div>
+                <div><strong>Fecha:</strong> {{ detalle_pedido.fecha }}</div>
+            </div>
+            <div class="col-12 md:col-6">
+                <div><strong>Cliente:</strong> {{ detalle_pedido.cliente?.nombre_completo }}</div>
+                <div><strong>DNI / Cédula:</strong> {{ detalle_pedido.cliente?.dni }}</div>
+                <div *ngIf="detalle_pedido.cliente?.telefono"><strong>Teléfono:</strong> {{ detalle_pedido.cliente?.telefono }}</div>
+            </div>
+        </div>
+
+        <p-table [value]="detalle_pedido.pedidoProducto || []" styleClass="p-datatable-sm">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th>Producto</th>
+                    <th>Precio Unit.</th>
+                    <th>Cantidad</th>
+                    <th>Subtotal</th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-item>
+                <tr>
+                    <td>{{ item.producto?.nombre }}</td>
+                    <td>{{ item.producto?.precio | currency:'USD' }}</td>
+                    <td>{{ item.cantidad }}</td>
+                    <td>{{ (item.producto?.precio * item.cantidad) | currency:'USD' }}</td>
+                </tr>
+            </ng-template>
+        </p-table>
+
+        <div class="flex justify-content-end mt-3 pt-2 border-top-1 surface-border">
+            <span class="text-xl font-bold">Total: {{ calcularTotalPedido(detalle_pedido) | currency:'USD' }}</span>
+        </div>
+    </div>
+</p-dialog>

@@ -2,6 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ProductoService } from '../../services/producto.service';
 import { CategoriaService } from '../../services/categoria.service';
+import { environment } from '../../../../../environments/environment.development';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -12,6 +13,8 @@ import Swal from 'sweetalert2';
 export class ProductoComponent implements OnInit {
   private productoService = inject(ProductoService);
   private categoriaService = inject(CategoriaService);
+
+  urlServidor: string = environment.urlServidor;
 
   products: any[] = [];
   categorias: any[] = [];
@@ -25,7 +28,7 @@ export class ProductoComponent implements OnInit {
   first: number = 0;
   buscarTexto: string = '';
 
-  // Modal de subida de imagen (Clase 20)
+  // Modal de subida de imagen (Clase 20 y 21)
   visible_imagen: boolean = false;
   producto_imagen_seleccionado: any = null;
   imagenPreview: string | ArrayBuffer | null = null;
@@ -43,7 +46,6 @@ export class ProductoComponent implements OnInit {
     this.getCategorias();
   }
 
-  // Se ejecuta automáticamente con p-table [lazy]="true" (onLazyLoad)
   loadProductos(event: any) {
     this.loading = true;
     const page = (event.first / event.rows) + 1;
@@ -106,7 +108,11 @@ export class ProductoComponent implements OnInit {
   openDialogImagen(product: any) {
     this.producto_imagen_seleccionado = product;
     this.archivoSeleccionado = null;
-    this.imagenPreview = product.imagen || null;
+    if (product.image && product.image !== 'sin-imagen.png') {
+      this.imagenPreview = `${this.urlServidor}/producto/file/${product.image}`;
+    } else {
+      this.imagenPreview = null;
+    }
     this.visible_imagen = true;
   }
 
@@ -120,6 +126,29 @@ export class ProductoComponent implements OnInit {
       };
       reader.readAsDataURL(file);
     }
+  }
+
+  subirImagen() {
+    if (!this.archivoSeleccionado || !this.producto_imagen_seleccionado) {
+      Swal.fire('Atención', 'Selecciona una imagen primero', 'warning');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('imagen', this.archivoSeleccionado);
+
+    this.productoService.uploadImagen(formData, this.producto_imagen_seleccionado.id).subscribe({
+      next: () => {
+        this.visible_imagen = false;
+        this.archivoSeleccionado = null;
+        this.getProductos(Math.floor(this.first / this.rows) + 1, this.rows, this.buscarTexto);
+        Swal.fire('¡Subida!', 'La imagen se guardó correctamente', 'success');
+      },
+      error: (error: any) => {
+        console.error('Error al subir imagen:', error);
+        Swal.fire('ERROR!', 'No se pudo subir la imagen', 'error');
+      }
+    });
   }
 
   guardarProducto() {

@@ -9,6 +9,7 @@ import { AppLayoutModule } from './layout/app.layout.module';
 import { CategoriaService } from './inventario/services/categoria.service';
 import { ProductoService } from './inventario/services/producto.service';
 import { InventarioModule } from './inventario/inventario.module';
+import { PedidoModule } from './pedido/pedido.module';
 import { PrimengModule } from '../primeng/primeng.module';
 
 @NgModule({
@@ -22,7 +23,8 @@ import { PrimengModule } from '../primeng/primeng.module';
     AdminRoutingModule,
     AppLayoutModule,
     PrimengModule,
-    InventarioModule
+    InventarioModule,
+    PedidoModule
   ],
   providers: [
     CategoriaService,

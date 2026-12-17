@@ -56,6 +56,10 @@ export class ProductoService {
     return await this.productoRepository.update(id, datosActualizar);
   }
 
+  async updateImage(id: number, filename: string) {
+    return await this.productoRepository.update(id, { image: filename });
+  }
+
   async remove(id: number) {
     return await this.productoRepository.delete(id);
   }

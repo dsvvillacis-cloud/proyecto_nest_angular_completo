@@ -10,8 +10,14 @@ export class ProductoService {
   private http = inject(HttpClient);
 
   funListar(page: number = 1, limit: number = 10, q: string = '', sort: string = '') {
-    let url = `${this.baseUrl}/producto/back?page=${page}&limit=${limit}`; if (q) url += `&q=${q}`;
-    if (sort) url += `&sort=${sort}`; return this.http.get(url); }  funGuardar(registro: any) { return this.http.post(`${this.baseUrl}/producto`, registro);
+    let url = `${this.baseUrl}/producto/back?page=${page}&limit=${limit}`;
+    if (q) url += `&q=${q}`;
+    if (sort) url += `&sort=${sort}`;
+    return this.http.get(url);
+  }
+
+  funGuardar(registro: any) {
+    return this.http.post(`${this.baseUrl}/producto`, registro);
   }
 
   funModificar(id: number, registro: any) {
@@ -20,5 +26,9 @@ export class ProductoService {
 
   funEliminar(id: number) {
     return this.http.delete(`${this.baseUrl}/producto/${id}`);
+  }
+
+  uploadImagen(formData: FormData, id: number) {
+    return this.http.post(`${this.baseUrl}/producto/${id}/actualizar-imagen`, formData);
   }
 }

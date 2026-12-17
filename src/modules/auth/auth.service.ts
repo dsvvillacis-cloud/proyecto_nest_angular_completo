@@ -17,13 +17,27 @@ export class AuthService {
 
     async funRegister(objUser: RegisterAuthDto) {
         const { password, email, name } = objUser;
+
+        const existe = await this.userRepository.findOneBy({ mail: email } as any);
+        if (existe) {
+            throw new HttpException('El correo ya está registrado', HttpStatus.CONFLICT);
+        }
+
         const plainToHash = await hash(password!, 12);
         const nuevoUsuario = {
             name,
             mail: email,
             password: plainToHash
         };
-        return this.userRepository.save(nuevoUsuario as any);
+        const guardado = await this.userRepository.save(nuevoUsuario as any);
+        return {
+            message: 'Usuario registrado correctamente',
+            user: {
+                id: guardado.id,
+                name: guardado.name,
+                email: (guardado as any).mail
+            }
+        };
     }
 
     async login(credenciales: LoginAuthDto) {
@@ -48,6 +62,21 @@ export class AuthService {
                 email: (usuario as any).mail
             },
             token
+        };
+    }
+
+    async resetPassword(email: string, newPassword: string) {
+        const usuario = await this.userRepository.findOneBy({ mail: email } as any);
+
+        if (!usuario) {
+            throw new HttpException('No existe ninguna cuenta con ese correo electrónico', HttpStatus.NOT_FOUND);
+        }
+
+        usuario.password = await hash(newPassword, 12);
+        await this.userRepository.save(usuario);
+
+        return {
+            message: 'Contraseña actualizada correctamente'
         };
     }
 }

@@ -17,7 +17,19 @@ export class ProductoComponent implements OnInit {
   categorias: any[] = [];
   productDialog: boolean = false;
   producto_id: number = -1;
+
+  // Paginación y búsqueda (Clase 20)
   totalRecords: number = 0;
+  loading: boolean = true;
+  rows: number = 10;
+  first: number = 0;
+  buscarTexto: string = '';
+
+  // Modal de subida de imagen (Clase 20)
+  visible_imagen: boolean = false;
+  producto_imagen_seleccionado: any = null;
+  imagenPreview: string | ArrayBuffer | null = null;
+  archivoSeleccionado: File | null = null;
 
   productoForm = new FormGroup({
     nombre: new FormControl('', [Validators.required]),
@@ -28,31 +40,49 @@ export class ProductoComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.getProductos();
     this.getCategorias();
   }
 
-  getProductos(page: number = 1, limit: number = 10, q: string = '', sort: string = '') {
-    this.productoService.funListar(page, limit, q, sort).subscribe(
-      (res: any) => {
+  // Se ejecuta automáticamente con p-table [lazy]="true" (onLazyLoad)
+  loadProductos(event: any) {
+    this.loading = true;
+    const page = (event.first / event.rows) + 1;
+    const limit = event.rows;
+    this.first = event.first;
+    this.rows = event.rows;
+
+    this.getProductos(page, limit, this.buscarTexto);
+  }
+
+  getProductos(page: number = 1, limit: number = this.rows, q: string = this.buscarTexto, sort: string = '') {
+    this.loading = true;
+    this.productoService.funListar(page, limit, q, sort).subscribe({
+      next: (res: any) => {
         this.products = res.data ? res.data : res;
         this.totalRecords = res.total ?? this.products.length;
+        this.loading = false;
       },
-      (error: any) => {
+      error: (error: any) => {
         console.error('Error al listar productos:', error);
+        this.loading = false;
       }
-    );
+    });
+  }
+
+  buscar() {
+    this.first = 0;
+    this.getProductos(1, this.rows, this.buscarTexto.trim());
   }
 
   getCategorias() {
-    this.categoriaService.funListar().subscribe(
-      (res: any) => {
+    this.categoriaService.funListar().subscribe({
+      next: (res: any) => {
         this.categorias = res.data ? res.data : res;
       },
-      (error: any) => {
+      error: (error: any) => {
         console.error('Error al listar categorías:', error);
       }
-    );
+    });
   }
 
   openNew() {
@@ -73,6 +103,25 @@ export class ProductoComponent implements OnInit {
     this.productDialog = true;
   }
 
+  openDialogImagen(product: any) {
+    this.producto_imagen_seleccionado = product;
+    this.archivoSeleccionado = null;
+    this.imagenPreview = product.imagen || null;
+    this.visible_imagen = true;
+  }
+
+  onFileSelected(event: any) {
+    const file: File = event.target.files?.[0];
+    if (file) {
+      this.archivoSeleccionado = file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.imagenPreview = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
   guardarProducto() {
     if (this.productoForm.invalid) {
       Swal.fire('Atención', 'Completa los campos obligatorios del producto', 'warning');
@@ -87,29 +136,29 @@ export class ProductoComponent implements OnInit {
     };
 
     if (this.producto_id > 0) {
-      this.productoService.funModificar(this.producto_id, datos).subscribe(
-        () => {
-          this.getProductos();
+      this.productoService.funModificar(this.producto_id, datos).subscribe({
+        next: () => {
+          this.getProductos(1, this.rows, this.buscarTexto);
           this.productDialog = false;
           Swal.fire('Actualizado!', 'El producto se modificó correctamente', 'success');
         },
-        (error: any) => {
+        error: (error: any) => {
           console.error(error);
           Swal.fire('ERROR!', 'Error al modificar el producto', 'error');
         }
-      );
+      });
     } else {
-      this.productoService.funGuardar(datos).subscribe(
-        () => {
-          this.getProductos();
+      this.productoService.funGuardar(datos).subscribe({
+        next: () => {
+          this.getProductos(1, this.rows, this.buscarTexto);
           this.productDialog = false;
           Swal.fire('Registrado!', 'El producto se registró correctamente', 'success');
         },
-        (error: any) => {
+        error: (error: any) => {
           console.error(error);
           Swal.fire('ERROR!', 'Error al registrar el producto', 'error');
         }
-      );
+      });
     }
   }
 
@@ -123,16 +172,16 @@ export class ProductoComponent implements OnInit {
       cancelButtonText: 'Cancelar'
     }).then((result) => {
       if (result.isConfirmed) {
-        this.productoService.funEliminar(product.id).subscribe(
-          () => {
-            this.getProductos();
+        this.productoService.funEliminar(product.id).subscribe({
+          next: () => {
+            this.getProductos(1, this.rows, this.buscarTexto);
             Swal.fire('Eliminado!', 'El producto ha sido eliminado', 'success');
           },
-          (error: any) => {
+          error: (error: any) => {
             console.error(error);
             Swal.fire('ERROR!', 'No se pudo eliminar el producto', 'error');
           }
-        );
+        });
       }
     });
   }
